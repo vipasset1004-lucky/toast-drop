@@ -1,0 +1,18 @@
+{
+  "name": "토스트 드롭 (Toast Drop)",
+  "short_name": "토스트드롭",
+  "description": "빵과 빵 사이에 토핑을 쌓아 터뜨리는 100스테이지 실사 샌드위치 퍼즐!",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#140e0a",
+  "theme_color": "#ff6b2b",
+  "icons": [
+    {
+      "src": "./assets/hero-toast.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

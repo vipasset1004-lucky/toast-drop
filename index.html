@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#ff6b2b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta property="og:title" content="토스트 드롭 (Toast Drop) 🥪" />
+  <meta property="og:description" content="빵과 빵 사이에 토핑을 쌓아 터뜨리는 100스테이지 실사 샌드위치 퍼즐!" />
+  <meta property="og:image" content="./assets/hero-toast.jpg" />
+  <link rel="icon" type="image/jpeg" href="./assets/hero-toast.jpg" />
+  <link rel="apple-touch-icon" href="./assets/hero-toast.jpg" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>토스트 드롭 | Toast Drop</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <!-- ==================== TITLE SCREEN ==================== -->
+    <section id="screen-title" class="screen active">
+      <div class="title-bg"></div>
+      <div class="title-content">
+        <div class="badge">🥪 REAL SANDWICH PUZZLE</div>
+        <div class="hero-wrap">
+          <img src="./assets/hero-toast.jpg" alt="토스트 드롭" class="hero-img" />
+        </div>
+        <h1 class="title-logo">토스트<br /><span>드롭</span></h1>
+        <p class="title-sub">빵 사이에 토핑을 쌓아 스페셜 토스트를 완성하세요!</p>
+
+        <div class="rule-summary">
+          <div><span>⬆️⬇️ 위·아래 빵</span><strong>최고 점수 (×1.5)</strong></div>
+          <div><span>⬅️➡️ 좌·우 빵</span><strong>중간 점수 (×0.8)</strong></div>
+          <div><span>↘️↙️ 대각선 빵</span><strong>낮은 점수 (×0.5)</strong></div>
+          <div class="rule-divider"></div>
+          <div class="rule-note">🌟 <b>황금식빵</b>(점수 ×2) · 💥 <b>소스폭탄</b>(가로줄 폭발) · 🔥 <b>버터 피버</b>(12초 ×2)</div>
+          <div class="rule-note">🥓 베이컨(260) > 🍖 햄(180) > 🧀 치즈(150) > 🍳 계란(120) > 🥬 야채(80)</div>
+        </div>
+
+        <div class="title-stats-row">
+          <div class="best-pill">🏆 최고 <strong id="title-best">0</strong>점</div>
+          <div class="best-pill">⭐ <strong id="title-stars">0/300</strong></div>
+          <div class="best-pill">📖 <strong id="title-recipes">0/6</strong></div>
+        </div>
+
+        <button id="btn-start-stage" class="btn-primary btn-xl pulse">🏆 STAGE <span id="btn-stage-num">1</span> 도전하기</button>
+        <div class="title-btn-grid-3">
+          <button id="btn-open-map-title" class="btn-secondary">🗺️ 100스테이지</button>
+          <button id="btn-start" class="btn-secondary">♾️ 무한모드</button>
+          <button id="btn-open-book-title" class="btn-secondary">📖 도감</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAMEPLAY SCREEN ==================== -->
+    <section id="screen-game" class="screen">
+      <!-- Top HUD -->
+      <header class="hud">
+        <div class="hud-box score-box">
+          <small>SCORE</small>
+          <strong id="hud-score">0</strong>
+        </div>
+        <div class="hud-box">
+          <small>LV.<span id="hud-level">1</span></small>
+          <strong id="hud-toasts">0🥪</strong>
+        </div>
+
+        <!-- HOLD & NEXT -->
+        <button id="btn-hold" class="slot-pill hold-pill" title="블록 보관 (C / Shift)">
+          <small>HOLD</small>
+          <div id="hold-preview" class="mini-preview"><span>-</span></div>
+        </button>
+        <div class="slot-pill">
+          <small>NEXT</small>
+          <div id="next-preview" class="mini-preview"></div>
+        </div>
+
+        <div class="hud-btns">
+          <button id="btn-bgm" class="icon-btn" title="배경음악">🎵</button>
+          <button id="btn-sound" class="icon-btn" title="효과음">🔊</button>
+          <button id="btn-pause" class="icon-btn" title="일시정지">⏸️</button>
+        </div>
+      </header>
+
+      <!-- Stage Goal Bar (shown in Stage Mode) -->
+      <div id="stage-goal-bar" class="stage-goal-bar hidden">
+        <span class="stage-chip" id="hud-stage-chip">STAGE 1</span>
+        <span class="stage-goal-text" id="hud-stage-goal">토스트 4개 완성 (0/4)</span>
+        <span class="stage-timer hidden" id="hud-stage-timer">⏱️90s</span>
+        <div class="stage-mini-track"><div id="stage-mini-fill" class="stage-mini-fill"></div></div>
+      </div>
+
+      <!-- Mission & Fever Bar -->
+      <div class="meta-strip">
+        <div id="mission-bar" class="mission-bar">
+          <span class="mission-tag">📋 미션</span>
+          <span id="mission-text" class="mission-text">세로 토스트 완성하기</span>
+          <strong id="mission-reward" class="mission-reward">+800</strong>
+        </div>
+        <div class="fever-row">
+          <span id="fever-label" class="fever-label">🔥 FEVER</span>
+          <div class="fever-track">
+            <div id="fever-fill" class="fever-fill"></div>
+          </div>
+          <span id="fever-pct" class="fever-pct">0%</span>
+        </div>
+      </div>
+
+      <!-- Main Puzzle Board -->
+      <div class="board-stage">
+        <div id="board-frame" class="board-frame">
+          <canvas id="game-canvas"></canvas>
+          <div id="fx-layer" class="fx-layer"></div>
+        </div>
+      </div>
+
+      <!-- Emergency Skills + Scoring Legend -->
+      <div class="skills-strip">
+        <button id="skill-bread" class="skill-btn" title="다음 블록을 황금식빵+식빵으로 교체">
+          <span>🌟 식빵소환</span>
+          <b id="skill-bread-cnt">1</b>
+        </button>
+        <button id="skill-clear" class="skill-btn" title="맨 아랫줄 1줄 즉시 청소">
+          <span>🧹 아랫줄청소</span>
+          <b id="skill-clear-cnt">1</b>
+        </button>
+        <button id="btn-open-book-game" class="skill-btn skill-book">
+          <span>📖 도감</span>
+          <b id="hud-book-cnt">0/6</b>
+        </button>
+      </div>
+
+      <!-- Mobile Ergonomic Controls -->
+      <div class="controls-dock">
+        <button id="ctrl-left" class="ctrl-btn">◀<small>←</small></button>
+        <button id="ctrl-rotate" class="ctrl-btn ctrl-accent">🔄 회전<small>↑ / Z / 클릭</small></button>
+        <button id="ctrl-right" class="ctrl-btn">▶<small>→</small></button>
+        <button id="ctrl-drop" class="ctrl-btn ctrl-drop">⬇️ 낙하<small>Space</small></button>
+      </div>
+    </section>
+
+    <!-- ==================== RECIPE BOOK MODAL ==================== -->
+    <div id="modal-book" class="modal hidden">
+      <div class="modal-card book-card">
+        <h2>📖 토스트 레시피 도감</h2>
+        <p class="over-sub">특별한 토스트를 완성해 도감을 채워보세요!</p>
+        <div id="recipe-list" class="recipe-list"></div>
+        <button id="btn-close-book" class="btn-primary btn-full">닫기</button>
+      </div>
+    </div>
+
+    <!-- ==================== 100-STAGE WORLD MAP MODAL ==================== -->
+    <div id="modal-map" class="modal hidden">
+      <div class="modal-card map-card">
+        <div class="map-header">
+          <h2>🗺️ 100 스테이지 월드맵</h2>
+          <span class="map-stars-pill">⭐ <strong id="map-total-stars">0</strong> / 300</span>
+        </div>
+        <div id="chapter-tabs" class="chapter-tabs"></div>
+        <div id="chapter-info" class="chapter-info"></div>
+        <div id="stage-grid" class="stage-grid"></div>
+        <button id="btn-close-map" class="btn-primary btn-full">닫기</button>
+      </div>
+    </div>
+
+    <!-- ==================== FIRST-PLAY QUICK GUIDE MODAL ==================== -->
+    <div id="modal-guide" class="modal hidden">
+      <div class="modal-card guide-card">
+        <div class="badge" style="align-self:center;">⚡ 3초 만에 배우는 규칙</div>
+        <h2>🥪 빵 + 토핑 + 빵 = 완성!</h2>
+        <div class="guide-steps">
+          <div class="guide-step">
+            <span class="gs-icon">🍞🥓🍞</span>
+            <div>
+              <strong>빵과 빵 사이에 토핑을 끼우세요!</strong>
+              <small>위·아래(×1.5)가 최고점수! 대각선(×0.5)은 위기탈출용</small>
+            </div>
+          </div>
+          <div class="guide-step">
+            <span class="gs-icon">👑✨</span>
+            <div>
+              <strong>토핑 조합 & 같은 빵이면 점수 폭발!</strong>
+              <small>베이컨·치즈·계란·야채를 섞고, 황금식빵·소스폭탄을 노리세요</small>
+            </div>
+          </div>
+          <div class="guide-step">
+            <span class="gs-icon">🎮👆</span>
+            <div>
+              <strong>꾹 눌러서 연속 이동 · 탭해서 회전!</strong>
+              <small>좌우 버튼은 꾹 누르면 쭉 이동! 화면 탭/↑키로 회전</small>
+            </div>
+          </div>
+        </div>
+        <button id="btn-close-guide" class="btn-primary btn-full">바로 시작하기! 🔥</button>
+      </div>
+    </div>
+
+    <!-- ==================== STAGE CLEAR MODAL ==================== -->
+    <div id="modal-stage-clear" class="modal hidden">
+      <div class="modal-card stage-clear-card">
+        <div class="clear-stars" id="clear-stars">⭐⭐⭐</div>
+        <h2 id="clear-title">STAGE 1 클리어!</h2>
+        <p class="over-sub" id="clear-sub">완벽한 토스트 솜씨입니다!</p>
+        <div class="over-stats">
+          <div><span>획득 점수</span><strong id="clear-score" class="text-gold">0</strong></div>
+          <div><span>완성 토스트</span><strong id="clear-toasts">0개</strong></div>
+          <div><span>최고 연쇄</span><strong id="clear-chain">1연쇄</strong></div>
+        </div>
+        <button id="btn-ad-stage-bonus" class="btn-ad btn-full">
+          <span>📺 광고 보고 다음 스테이지 황금식빵 2개 받고 시작!</span>
+          <small>스타트 보너스 스킬 충전</small>
+        </button>
+        <div class="over-actions">
+          <button id="btn-open-map-clear" class="btn-secondary">🗺️ 스테이지</button>
+          <button id="btn-next-stage" class="btn-primary">다음 스테이지 ➡️</button>
+        </div>
+        <button id="btn-share-clear" class="btn-share btn-full">📤 내 클리어 기록 공유하기</button>
+      </div>
+    </div>
+
+    <!-- ==================== PAUSE MODAL ==================== -->
+    <div id="modal-pause" class="modal hidden">
+      <div class="modal-card">
+        <h2>⏸️ 일시정지</h2>
+        <button id="btn-resume" class="btn-primary btn-full">▶️ 계속하기</button>
+        <button id="btn-restart-pause" class="btn-secondary btn-full">🔄 다시 시작</button>
+        <button id="btn-home-pause" class="btn-danger btn-full">🚪 게임 종료 (타이틀로)</button>
+      </div>
+    </div>
+
+    <!-- ==================== GAME OVER MODAL ==================== -->
+    <div id="modal-gameover" class="modal hidden">
+      <div class="modal-card">
+        <div class="over-emoji">🥪💥</div>
+        <h2>영업 종료!</h2>
+        <p class="over-sub">토스트가 천장까지 쌓였어요.</p>
+        <div class="over-stats">
+          <div><span>최종 점수</span><strong id="over-score">0</strong></div>
+          <div><span>완성 토스트</span><strong id="over-toasts">0개</strong></div>
+          <div><span>미션 달성</span><strong id="over-missions">0회</strong></div>
+          <div><span>최고 연쇄</span><strong id="over-chain">1연쇄</strong></div>
+          <div><span>최고 기록</span><strong id="over-best" class="text-gold">0</strong></div>
+        </div>
+
+        <!-- Rewarded Ad Revive Hook -->
+        <button id="btn-ad-revive" class="btn-ad btn-full">
+          <span>📺 광고 보고 아랫줄 3줄 비우고 부활!</span>
+          <small>현재 점수 그대로 + 스킬 1개씩 충전 (1판 1회)</small>
+        </button>
+
+        <div class="over-actions">
+          <button id="btn-home-over" class="btn-secondary">타이틀</button>
+          <button id="btn-retry" class="btn-primary">다시 도전 🔄</button>
+        </div>
+        <button id="btn-share-over" class="btn-share btn-full">📤 내 점수 기록 공유하기</button>
+      </div>
+    </div>
+
+    <!-- ==================== AD SIM MODAL ==================== -->
+    <div id="modal-ad-sim" class="modal hidden">
+      <div class="modal-card ad-card">
+        <div class="ad-tag">AD · 보상형 광고 시뮬레이션</div>
+        <div class="ad-icon">🧹🥪</div>
+        <h3 id="ad-sim-title">보상을 준비하고 있어요...</h3>
+        <p class="over-sub">실제 출시 시 AdMob / 앱인토스 보상형 광고 SDK가 연결됩니다.</p>
+        <div class="ad-bar-track"><div id="ad-bar-fill" class="ad-bar-fill"></div></div>
+        <strong id="ad-timer-text">3초 후 보상 지급</strong>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/game.js"></script>
+</body>
+</html>
