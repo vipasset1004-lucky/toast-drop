@@ -16,6 +16,16 @@ export const AD_CONFIG = {
 let lastInterstitialTs = 0;
 let roundsSinceInterstitial = 0;
 let crazySdkReady = false;
+let yandexSdk = null;
+
+export function isYandexGamesEnv() {
+  return Boolean(
+    yandexSdk ||
+    typeof window.YaGames !== 'undefined' ||
+    /yandex\./i.test(document.referrer || '') ||
+    /playhop\./i.test(document.referrer || '')
+  );
+}
 
 export function isCrazyGamesEnv() {
   return Boolean(
@@ -26,27 +36,40 @@ export function isCrazyGamesEnv() {
   );
 }
 
+export function isPortalEnv() {
+  return isCrazyGamesEnv() || isYandexGamesEnv();
+}
+
 export async function initAds() {
-  // 1. CrazyGames SDK v3 initialization
-  if (window.CrazyGames?.SDK) {
+  // 1. Yandex Games SDK v2 initialization (Playhop / Yandex Games)
+  if (typeof window.YaGames !== 'undefined' && typeof window.YaGames.init === 'function') {
+    try {
+      yandexSdk = await window.YaGames.init();
+      yandexSdk.features?.LoadingAPI?.ready();
+    } catch {
+      yandexSdk = null;
+    }
+  }
+
+  // 2. CrazyGames SDK v3 initialization
+  if (!yandexSdk && window.CrazyGames?.SDK) {
     try {
       await window.CrazyGames.SDK.init();
       crazySdkReady = true;
     } catch {
-      // Running outside CrazyGames portal (e.g., localhost / GitHub Pages)
       crazySdkReady = false;
     }
   }
 
-  // Hide external links when running inside CrazyGames portal (QA policy requirement)
-  if (isCrazyGamesEnv()) {
+  // Hide external links when running inside a game portal (QA policy requirement)
+  if (isPortalEnv()) {
     const priv = document.querySelector('.privacy-link');
     if (priv) priv.style.display = 'none';
     document.querySelectorAll('.btn-share').forEach((b) => (b.style.display = 'none'));
   }
 
-  // 2. Google AdSense H5 Games Ads (only if not on CrazyGames and Publisher ID is set)
-  if (!isCrazyGamesEnv() && AD_CONFIG.adsenseClient && !document.getElementById('adsense-h5-script')) {
+  // 3. Google AdSense H5 Games Ads (only on standalone domain when Publisher ID is set)
+  if (!isPortalEnv() && AD_CONFIG.adsenseClient && !document.getElementById('adsense-h5-script')) {
     const script = document.createElement('script');
     script.id = 'adsense-h5-script';
     script.async = true;
@@ -76,39 +99,34 @@ export async function initAds() {
   }
 }
 
-// CrazyGames SDK v3 Gameplay Lifecycle Hooks (required for Full Launch QA!)
+// Portal Gameplay Lifecycle Hooks (CrazyGames + Yandex Games)
 export function notifyGameplayStart() {
+  if (yandexSdk?.features?.GameplayAPI?.start) {
+    try { yandexSdk.features.GameplayAPI.start(); } catch {}
+  }
   if (crazySdkReady && window.CrazyGames?.SDK?.game?.gameplayStart) {
-    try {
-      window.CrazyGames.SDK.game.gameplayStart();
-    } catch {
-      // ignore
-    }
+    try { window.CrazyGames.SDK.game.gameplayStart(); } catch {}
   }
 }
 
 export function notifyGameplayStop() {
+  if (yandexSdk?.features?.GameplayAPI?.stop) {
+    try { yandexSdk.features.GameplayAPI.stop(); } catch {}
+  }
   if (crazySdkReady && window.CrazyGames?.SDK?.game?.gameplayStop) {
-    try {
-      window.CrazyGames.SDK.game.gameplayStop();
-    } catch {
-      // ignore
-    }
+    try { window.CrazyGames.SDK.game.gameplayStop(); } catch {}
   }
 }
 
 export function notifyHappyTime() {
   if (crazySdkReady && window.CrazyGames?.SDK?.game?.happytime) {
-    try {
-      window.CrazyGames.SDK.game.happytime();
-    } catch {
-      // ignore
-    }
+    try { window.CrazyGames.SDK.game.happytime(); } catch {}
   }
 }
 
 export function getActiveAdProvider() {
   if (window.Capacitor?.Plugins?.AdMob) return 'admob';
+  if (yandexSdk?.adv) return 'yandex';
   if (crazySdkReady && window.CrazyGames?.SDK?.ad) return 'crazygames';
   if (window.gdsdk?.showAd) return 'gamedistribution';
   if (AD_CONFIG.adsenseClient && typeof window.adBreak === 'function') return 'adsense_h5';
@@ -118,6 +136,22 @@ export function getActiveAdProvider() {
 // ==================== REWARDED AD ====================
 export function requestRewardedAd({ name = 'reward', title = 'Loading reward...', onBeforeAd, onAfterAd, onReward, onSimFallback }) {
   const provider = getActiveAdProvider();
+
+  if (provider === 'yandex') {
+    let rewarded = false;
+    yandexSdk.adv.showRewardedVideo({
+      callbacks: {
+        onOpen: () => onBeforeAd?.(),
+        onRewarded: () => { rewarded = true; },
+        onClose: () => {
+          onAfterAd?.();
+          if (rewarded) onReward?.();
+        },
+        onError: () => onAfterAd?.(),
+      },
+    });
+    return;
+  }
 
   if (provider === 'crazygames') {
     window.CrazyGames.SDK.ad.requestAd('rewarded', {
@@ -198,6 +232,17 @@ export function maybeShowInterstitial({ reason = 'next', onBeforeAd, onAfterAd }
 
   lastInterstitialTs = nowSec;
   roundsSinceInterstitial = 0;
+
+  if (provider === 'yandex') {
+    yandexSdk.adv.showFullscreenAdv({
+      callbacks: {
+        onOpen: () => onBeforeAd?.(),
+        onClose: () => onAfterAd?.(),
+        onError: () => onAfterAd?.(),
+      },
+    });
+    return true;
+  }
 
   if (provider === 'crazygames') {
     window.CrazyGames.SDK.ad.requestAd('midgame', {
