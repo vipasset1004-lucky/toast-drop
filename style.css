@@ -85,6 +85,19 @@ html, body {
   text-align: center;
   gap: 10px;
 }
+.lang-pill {
+  position: absolute;
+  top: -6px;
+  right: 0;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 215, 170, 0.35);
+  color: #fef3c7;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 9px;
+  border-radius: 99px;
+}
+.logo-top { color: var(--text) !important; font-size: 34px !important; }
 .badge {
   background: rgba(255, 184, 0, 0.16);
   border: 1.5px solid rgba(255, 184, 0, 0.5);

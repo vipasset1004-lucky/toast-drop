@@ -12,8 +12,10 @@
   <link rel="icon" type="image/jpeg" href="./assets/hero-toast.jpg" />
   <link rel="apple-touch-icon" href="./assets/hero-toast.jpg" />
   <link rel="manifest" href="./manifest.json" />
-  <title>토스트 드롭 | Toast Drop</title>
+  <title>Toast Drop | Sandwich Puzzle</title>
   <link rel="stylesheet" href="./style.css" />
+  <!-- CrazyGames SDK v3 (auto-activates when hosted on CrazyGames) -->
+  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 </head>
 <body>
   <div id="app-shell">
@@ -21,24 +23,25 @@
     <section id="screen-title" class="screen active">
       <div class="title-bg"></div>
       <div class="title-content">
-        <div class="badge">🥪 REAL SANDWICH PUZZLE</div>
+        <button id="btn-lang-toggle" class="lang-pill" title="Switch Language">🌐 EN / 한국어</button>
+        <div class="badge" id="ui-badge">🥪 REAL SANDWICH PUZZLE</div>
         <div class="hero-wrap">
-          <img src="./assets/hero-toast.jpg" alt="토스트 드롭" class="hero-img" />
+          <img src="./assets/hero-toast.jpg" alt="Toast Drop" class="hero-img" />
         </div>
-        <h1 class="title-logo">토스트<br /><span>드롭</span></h1>
-        <p class="title-sub">빵 사이에 토핑을 쌓아 스페셜 토스트를 완성하세요!</p>
+        <h1 class="title-logo"><span class="logo-top" id="ui-logo-top">토스트</span><br /><span id="ui-logo-bottom">드롭</span></h1>
+        <p class="title-sub" id="ui-subtitle">빵 사이에 토핑을 쌓아 스페셜 토스트를 완성하세요!</p>
 
         <div class="rule-summary">
-          <div><span>⬆️⬇️ 위·아래 빵</span><strong>최고 점수 (×1.5)</strong></div>
-          <div><span>⬅️➡️ 좌·우 빵</span><strong>중간 점수 (×0.8)</strong></div>
-          <div><span>↘️↙️ 대각선 빵</span><strong>낮은 점수 (×0.5)</strong></div>
+          <div><span id="ui-rule-vert">⬆️⬇️ 위·아래 빵</span><strong id="ui-rule-vert-val">최고 점수 (×1.5)</strong></div>
+          <div><span id="ui-rule-horiz">⬅️➡️ 좌·우 빵</span><strong id="ui-rule-horiz-val">중간 점수 (×0.8)</strong></div>
+          <div><span id="ui-rule-diag">↘️↙️ 대각선 빵</span><strong id="ui-rule-diag-val">낮은 점수 (×0.5)</strong></div>
           <div class="rule-divider"></div>
-          <div class="rule-note">🌟 <b>황금식빵</b>(점수 ×2) · 💥 <b>소스폭탄</b>(가로줄 폭발) · 🔥 <b>버터 피버</b>(12초 ×2)</div>
-          <div class="rule-note">🥓 베이컨(260) > 🍖 햄(180) > 🧀 치즈(150) > 🍳 계란(120) > 🥬 야채(80)</div>
+          <div class="rule-note" id="ui-rule-special">🌟 <b>황금식빵</b>(점수 ×2) · 💥 <b>소스폭탄</b>(가로줄 폭발) · 🔥 <b>버터 피버</b>(12초 ×2)</div>
+          <div class="rule-note" id="ui-rule-pts">🥓 베이컨(260) > 🍖 햄(180) > 🧀 치즈(150) > 🍳 계란(120) > 🥬 야채(80)</div>
         </div>
 
         <div class="title-stats-row">
-          <div class="best-pill">🏆 최고 <strong id="title-best">0</strong>점</div>
+          <div class="best-pill"><span id="ui-best-lbl">🏆 최고</span> <strong id="title-best">0</strong><span id="ui-pts-unit">점</span></div>
           <div class="best-pill">⭐ <strong id="title-stars">0/300</strong></div>
           <div class="best-pill">📖 <strong id="title-recipes">0/6</strong></div>
         </div>
@@ -49,7 +52,7 @@
           <button id="btn-start" class="btn-secondary">♾️ 무한모드</button>
           <button id="btn-open-book-title" class="btn-secondary">📖 도감</button>
         </div>
-        <a href="./privacy.html" class="privacy-link">개인정보처리방침</a>
+        <a href="./privacy.html" id="ui-privacy-link" class="privacy-link">개인정보처리방침</a>
       </div>
     </section>
 

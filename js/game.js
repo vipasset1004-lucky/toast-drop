@@ -1,7 +1,8 @@
 import { SPRITES, preloadAllSprites } from './sprites.js';
 import { sfx } from './audio.js';
-import { TOTAL_STAGES, CHAPTERS, getStageConfig, getChapterForStage } from './stages.js';
-import { initAds, requestRewardedAd, maybeShowInterstitial } from './ads.js';
+import { TOTAL_STAGES, CHAPTERS, getStageConfig, getChapterForStage, getChapterText } from './stages.js';
+import { initAds, requestRewardedAd, maybeShowInterstitial, notifyGameplayStart, notifyGameplayStop, notifyHappyTime } from './ads.js';
+import { getLang, toggleLang, t } from './i18n.js';
 
 const COLS = 8;
 const ROWS = 14;
@@ -57,22 +58,22 @@ const DIRECTIONS = [
 ];
 
 const RECIPE_CATALOG = [
-  { id: 'full_special', name: '👑 풀 스페셜 토스트', desc: '계란+야채+햄/베이컨+치즈 4종 조합 (×2.5)' },
-  { id: 'bacon_cheese', name: '🥓 베이컨 치즈 토스트', desc: '베이컨 + 치즈 조합 완성 (×1.8)' },
-  { id: 'ham_cheese_egg', name: '🍖 햄치즈 에그 토스트', desc: '계란 + 햄 + 치즈 조합 완성 (×1.7)' },
-  { id: 'giant_tower', name: '🥞 자이언트 타워', desc: '빵 사이에 속재료 4칸 이상 쌓기 (×1.5)' },
-  { id: 'golden_toast', name: '🌟 골든 버터 토스트', desc: '황금 식빵으로 토스트 완성 (×2.0)' },
-  { id: 'sauce_bomb', name: '💥 소스 폭탄 토스트', desc: '소스 폭탄을 끼워 가로줄 폭발!' },
+  { id: 'full_special', name: { ko: '👑 풀 스페셜 토스트', en: '👑 Full Special Toast' }, desc: { ko: '계란+야채+햄/베이컨+치즈 4종 조합 (×2.5)', en: 'Egg + Veggie + Ham/Bacon + Cheese (×2.5)' } },
+  { id: 'bacon_cheese', name: { ko: '🥓 베이컨 치즈 토스트', en: '🥓 Bacon Cheese Toast' }, desc: { ko: '베이컨 + 치즈 조합 완성 (×1.8)', en: 'Bacon + Cheese combo (×1.8)' } },
+  { id: 'ham_cheese_egg', name: { ko: '🍖 햄치즈 에그 토스트', en: '🍖 Ham Cheese Egg' }, desc: { ko: '계란 + 햄 + 치즈 조합 완성 (×1.7)', en: 'Egg + Ham + Cheese combo (×1.7)' } },
+  { id: 'giant_tower', name: { ko: '🥞 자이언트 타워', en: '🥞 Giant Tower' }, desc: { ko: '빵 사이에 속재료 4칸 이상 쌓기 (×1.5)', en: 'Stack 4+ fillings between breads (×1.5)' } },
+  { id: 'golden_toast', name: { ko: '🌟 골든 버터 토스트', en: '🌟 Golden Butter Toast' }, desc: { ko: '황금 식빵으로 토스트 완성 (×2.0)', en: 'Complete any toast with Gold Bread (×2.0)' } },
+  { id: 'sauce_bomb', name: { ko: '💥 소스 폭탄 토스트', en: '💥 Sauce Bomb Blast' }, desc: { ko: '소스 폭탄을 끼워 가로줄 폭발!', en: 'Sandwich a Sauce Bomb to blast the row!' } },
 ];
 
 const MISSION_POOL = [
-  { text: '⬆️⬇️ 세로 토스트 완성하기', reward: 800, check: (ev) => ev.dirType === 'vertical' },
-  { text: '🥓 베이컨 들어간 토스트 완성', reward: 1000, check: (ev) => ev.fillings.includes('bacon') },
-  { text: '🧀 치즈 + 🍳 계란 토스트 완성', reward: 950, check: (ev) => ev.fillings.includes('cheese') && ev.fillings.includes('egg') },
-  { text: '속재료 3칸 이상 두꺼운 토스트!', reward: 1200, check: (ev) => ev.fillings.length >= 3 },
-  { text: '🍖 햄 포함 세로 토스트 완성', reward: 1000, check: (ev) => ev.dirType === 'vertical' && ev.fillings.includes('ham') },
-  { text: '🔥 2연쇄 이상 콤보 달성', reward: 1500, check: (ev) => ev.chain >= 2 },
-  { text: '🌈 서로 다른 토핑 3종 토스트', reward: 1300, check: (ev) => new Set(ev.fillings).size >= 3 },
+  { text: { ko: '⬆️⬇️ 세로 토스트 완성하기', en: '⬆️⬇️ Make a Vertical Toast' }, reward: 800, check: (ev) => ev.dirType === 'vertical' },
+  { text: { ko: '🥓 베이컨 들어간 토스트 완성', en: '🥓 Make a Bacon Toast' }, reward: 1000, check: (ev) => ev.fillings.includes('bacon') },
+  { text: { ko: '🧀 치즈 + 🍳 계란 토스트 완성', en: '🧀 Cheese + 🍳 Egg Toast' }, reward: 950, check: (ev) => ev.fillings.includes('cheese') && ev.fillings.includes('egg') },
+  { text: { ko: '속재료 3칸 이상 두꺼운 토스트!', en: 'Stack 3+ Fillings in One Toast!' }, reward: 1200, check: (ev) => ev.fillings.length >= 3 },
+  { text: { ko: '🍖 햄 포함 세로 토스트 완성', en: '🍖 Vertical Ham Toast' }, reward: 1000, check: (ev) => ev.dirType === 'vertical' && ev.fillings.includes('ham') },
+  { text: { ko: '🔥 2연쇄 이상 콤보 달성', en: '🔥 Trigger a 2x Chain Combo' }, reward: 1500, check: (ev) => ev.chain >= 2 },
+  { text: { ko: '🌈 서로 다른 토핑 3종 토스트', en: '🌈 Mix 3 Different Toppings' }, reward: 1300, check: (ev) => new Set(ev.fillings).size >= 3 },
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -318,7 +319,8 @@ function pickNextMission() {
 
 function renderMissionBar() {
   if (!state.currentMission) return;
-  $('mission-text').textContent = state.currentMission.text;
+  const lang = getLang();
+  $('mission-text').textContent = state.currentMission.text[lang] || state.currentMission.text.en;
   $('mission-reward').textContent = `+${state.currentMission.reward}`;
 }
 
@@ -333,8 +335,9 @@ function addFever(amount) {
     $('fever-fill').classList.add('active');
     sfx.playRushBell();
     sfx.startBgm(true);
+    notifyHappyTime();
     triggerShake(true);
-    spawnFloatScore('🔥 버터 피버 타임!', '12초 동안 점수 ×2배!', 4.5, 3.5, 'fever');
+    spawnFloatScore(t('feverBannerTitle'), t('feverBannerSub'), 4.5, 3.5, 'fever');
   }
   renderFeverBar();
 }
@@ -355,11 +358,92 @@ function renderFeverBar() {
   }
 }
 
+function applyLanguageToUI() {
+  const lang = getLang();
+  document.documentElement.lang = lang;
+  document.title = t('pageTitle');
+
+  $('btn-lang-toggle').textContent = lang === 'ko' ? '🌐 English' : '🌐 한국어';
+  $('ui-badge').textContent = t('badge');
+  $('ui-logo-top').textContent = t('logoTop');
+  $('ui-logo-bottom').textContent = t('logoBottom');
+  $('ui-subtitle').textContent = t('subtitle');
+  $('ui-rule-vert').textContent = t('ruleVert');
+  $('ui-rule-vert-val').textContent = t('ruleVertVal');
+  $('ui-rule-horiz').textContent = t('ruleHoriz');
+  $('ui-rule-horiz-val').textContent = t('ruleHorizVal');
+  $('ui-rule-diag').textContent = t('ruleDiag');
+  $('ui-rule-diag-val').textContent = t('ruleDiagVal');
+  $('ui-rule-special').innerHTML = t('ruleSpecial');
+  $('ui-rule-pts').textContent = t('rulePts');
+  $('ui-best-lbl').textContent = t('bestLabel');
+  $('ui-pts-unit').textContent = t('ptsUnit');
+  $('btn-open-map-title').textContent = t('mapBtn');
+  $('btn-start').textContent = t('endlessBtn');
+  $('btn-open-book-title').textContent = t('bookBtn');
+  $('ui-privacy-link').textContent = t('privacy');
+
+  document.querySelector('.mission-tag').textContent = t('missionTag');
+  $('skill-bread').querySelector('span').textContent = t('skillBread');
+  $('skill-clear').querySelector('span').textContent = t('skillClear');
+  $('btn-open-book-game').querySelector('span').textContent = t('skillBook');
+  $('ctrl-rotate').innerHTML = `${t('ctrlRotate')}<small>${t('ctrlRotateHint')}</small>`;
+  $('ctrl-drop').innerHTML = `${t('ctrlDrop')}<small>Space</small>`;
+
+  const guideCard = document.querySelector('.guide-card');
+  guideCard.querySelector('.badge').textContent = t('guideBadge');
+  guideCard.querySelector('h2').textContent = t('guideTitle');
+  const gSteps = guideCard.querySelectorAll('.guide-step');
+  gSteps[0].querySelector('strong').textContent = t('guide1Title');
+  gSteps[0].querySelector('small').textContent = t('guide1Desc');
+  gSteps[1].querySelector('strong').textContent = t('guide2Title');
+  gSteps[1].querySelector('small').textContent = t('guide2Desc');
+  gSteps[2].querySelector('strong').textContent = t('guide3Title');
+  gSteps[2].querySelector('small').textContent = t('guide3Desc');
+  $('btn-close-guide').textContent = t('guideStartBtn');
+
+  document.querySelector('#modal-map h2').textContent = t('mapTitle');
+  $('btn-close-map').textContent = t('closeBtn');
+  document.querySelector('#modal-book h2').textContent = t('bookTitle');
+  document.querySelector('#modal-book .over-sub').textContent = t('bookSub');
+  $('btn-close-book').textContent = t('closeBtn');
+
+  document.querySelector('#modal-pause h2').textContent = t('pauseTitle');
+  $('btn-resume').textContent = t('resumeBtn');
+  $('btn-restart-pause').textContent = t('restartBtn');
+  $('btn-home-pause').textContent = t('quitBtn');
+
+  $('btn-ad-stage-bonus').querySelector('span').textContent = t('adStageBonus');
+  $('btn-ad-stage-bonus').querySelector('small').textContent = t('adStageBonusSub');
+  $('btn-open-map-clear').textContent = t('stagesShort');
+  $('btn-next-stage').textContent = t('nextStageBtn');
+  $('btn-share-clear').textContent = t('shareClearBtn');
+
+  document.querySelector('#modal-gameover h2').textContent = t('overTitle');
+  document.querySelector('#modal-gameover .over-sub').textContent = t('overSub');
+  $('btn-ad-revive').querySelector('span').textContent = t('adReviveBtn');
+  $('btn-ad-revive').querySelector('small').textContent = t('adReviveSub');
+  $('btn-home-over').textContent = t('homeBtn');
+  $('btn-retry').textContent = t('retryBtn');
+  $('btn-share-over').textContent = t('shareOverBtn');
+
+  document.querySelector('#modal-ad-sim .ad-tag').textContent = t('adSimTag');
+  document.querySelector('#modal-ad-sim .over-sub').textContent = t('adSimSub');
+
+  updateTitleStats();
+  if (state.currentMission) renderMissionBar();
+  if (state.mode === 'stage' && state.stageCfg) {
+    state.stageCfg = getStageConfig(state.stageNum);
+    renderStageBar();
+  }
+}
+
 // ==================== UI, 100-STAGE MAP & RECIPE BOOK ====================
 function updateTitleStats() {
   $('title-best').textContent = state.best.toLocaleString();
   $('title-stars').textContent = `${getTotalStars()}/${TOTAL_STAGES * 3}`;
-  $('btn-stage-num').textContent = Math.min(TOTAL_STAGES, state.savedStage);
+  const stNum = Math.min(TOTAL_STAGES, state.savedStage);
+  $('btn-start-stage').textContent = t('startStageBtn', stNum);
   const count = Object.keys(unlockedRecipes).length;
   $('title-recipes').textContent = `${count}/${RECIPE_CATALOG.length}`;
 }
@@ -387,7 +471,8 @@ function renderStageMap() {
   }
 
   const ch = CHAPTERS.find((c) => c.id === activeMapChapter) || CHAPTERS[0];
-  $('chapter-info').innerHTML = `<strong>${ch.name} (STAGE ${ch.range[0]}~${ch.range[1]})</strong><small>${ch.desc}</small>`;
+  const chTxt = getChapterText(ch);
+  $('chapter-info').innerHTML = `<strong>${chTxt.name} (STAGE ${ch.range[0]}~${ch.range[1]})</strong><small>${chTxt.desc}</small>`;
 
   const grid = $('stage-grid');
   grid.innerHTML = '';
@@ -401,7 +486,7 @@ function renderStageMap() {
     btn.className = `stage-node ${isBoss ? 'boss' : ''} ${stars > 0 ? 'cleared' : ''} ${isCurrent ? 'current' : ''} ${!unlocked ? 'locked' : ''}`;
     btn.innerHTML = `
       <span class="stage-node-num">${isBoss ? '👑' : ''}${s}</span>
-      <span class="stage-node-stars">${!unlocked ? '🔒' : stars > 0 ? '⭐'.repeat(stars) : isCurrent ? '▶ 도전' : '☆☆☆'}</span>
+      <span class="stage-node-stars">${!unlocked ? '🔒' : stars > 0 ? '⭐'.repeat(stars) : isCurrent ? t('stagePlayNow') : '☆☆☆'}</span>
     `;
     if (unlocked) {
       btn.addEventListener('click', () => {
@@ -484,7 +569,11 @@ function updateHud() {
 }
 
 function openRecipeBook() {
-  if (state.running) state.paused = true;
+  if (state.running) {
+    state.paused = true;
+    notifyGameplayStop();
+  }
+  const lang = getLang();
   const list = $('recipe-list');
   list.innerHTML = '';
   for (const r of RECIPE_CATALOG) {
@@ -493,10 +582,10 @@ function openRecipeBook() {
     item.className = `recipe-item ${cnt > 0 ? 'unlocked' : ''}`;
     item.innerHTML = `
       <div>
-        <strong>${r.name}</strong>
-        <small>${r.desc}</small>
+        <strong>${r.name[lang] || r.name.en}</strong>
+        <small>${r.desc[lang] || r.desc.en}</small>
       </div>
-      <span class="recipe-badge">${cnt > 0 ? `완성 ${cnt}회` : '미발견'}</span>
+      <span class="recipe-badge">${cnt > 0 ? t('unlockedTimes', cnt) : t('lockedRecipe')}</span>
     `;
     list.appendChild(item);
   }
@@ -583,6 +672,8 @@ function startGame(mode = state.mode, specificStage = null) {
   if (!localStorage.getItem(GUIDE_KEY)) {
     state.paused = true;
     openModal('modal-guide');
+  } else {
+    notifyGameplayStart();
   }
 
   lastTs = performance.now();
@@ -619,6 +710,8 @@ function triggerStageClear() {
   state.current = null;
   cancelAnimationFrame(rafId);
   sfx.stopBgm();
+  notifyGameplayStop();
+  notifyHappyTime();
   sfx.playBigClear(4, true);
 
   if (state.score > state.best) {
@@ -631,11 +724,11 @@ function triggerStageClear() {
   saveStageStar(state.stageNum, starCount);
 
   $('clear-stars').textContent = '⭐'.repeat(starCount);
-  $('clear-title').textContent = `STAGE ${state.stageNum} 클리어!`;
-  $('clear-sub').textContent = `${cfg.chapter.name} · ${cfg.label} 달성!`;
+  $('clear-title').textContent = t('clearTitle', state.stageNum);
+  $('clear-sub').textContent = t('clearSub', getChapterText(cfg.chapter).name, cfg.label);
   $('clear-score').textContent = state.score.toLocaleString();
-  $('clear-toasts').textContent = `${state.toasts}개`;
-  $('clear-chain').textContent = `${state.maxChain}연쇄`;
+  $('clear-toasts').textContent = `${state.toasts}${t('countUnit')}`;
+  $('clear-chain').textContent = `${state.maxChain}${t('chainUnit')}`;
 
   if (state.stageNum >= state.savedStage) {
     state.savedStage = Math.min(TOTAL_STAGES, state.stageNum + 1);
@@ -667,6 +760,7 @@ function triggerGameOver() {
   state.current = null;
   cancelAnimationFrame(rafId);
   sfx.stopBgm();
+  notifyGameplayStop();
   sfx.playBurn();
 
   if (state.score > state.best) {
@@ -675,9 +769,9 @@ function triggerGameOver() {
   }
 
   $('over-score').textContent = state.score.toLocaleString();
-  $('over-toasts').textContent = `${state.toasts}개`;
-  $('over-missions').textContent = `${state.missionsCleared}회`;
-  $('over-chain').textContent = `${state.maxChain}연쇄`;
+  $('over-toasts').textContent = `${state.toasts}${t('countUnit')}`;
+  $('over-missions').textContent = `${state.missionsCleared}${t('timesUnit')}`;
+  $('over-chain').textContent = `${state.maxChain}${t('chainUnit')}`;
   $('over-best').textContent = state.best.toLocaleString();
   $('btn-ad-revive').classList.toggle('hidden', state.revivedUsed);
 
@@ -974,29 +1068,29 @@ function evaluateSandwich(sw, chain) {
   const hasBomb = sw.fillings.includes('saucebomb');
 
   let recipeMult = 1.0;
-  let title = sw.dir.label;
+  let title = sw.dir.type === 'vertical' ? t('dirVert') : sw.dir.type === 'horizontal' ? t('dirHoriz') : sw.dir.dc > 0 ? t('dirDiagR') : t('dirDiagL');
 
   if (u.has('egg') && u.has('veggie') && (u.has('ham') || u.has('bacon')) && u.has('cheese')) {
     recipeMult = 2.5;
-    title = '👑 풀 스페셜 토스트!';
+    title = t('recFull');
     unlockRecipe('full_special');
   } else if (hasGarlic && (u.has('cheese') || u.has('bacon'))) {
     recipeMult = 2.0;
-    title = '🧄 갈릭 치즈베이컨!';
+    title = t('recGarlic');
   } else if (hasWholewheat && u.has('veggie') && u.has('egg')) {
     recipeMult = 1.75;
-    title = '🌾 웰빙 통밀 토스트!';
+    title = t('recWheat');
   } else if (u.has('bacon') && u.has('cheese')) {
     recipeMult = 1.8;
-    title = '🥓 베이컨 치즈!';
+    title = t('recBaconCheese');
     unlockRecipe('bacon_cheese');
   } else if (u.has('egg') && u.has('ham') && u.has('cheese')) {
     recipeMult = 1.7;
-    title = '🍖 햄치즈 에그!';
+    title = t('recHamCheeseEgg');
     unlockRecipe('ham_cheese_egg');
   } else if (u.size >= 3) {
     recipeMult = 1.5;
-    title = '🌈 3종 믹스 토스트!';
+    title = t('recMix3');
   }
 
   if (sameBreadMatch) {
@@ -1005,18 +1099,18 @@ function evaluateSandwich(sw, chain) {
 
   if (sw.fillings.length >= 4) {
     recipeMult = Math.max(recipeMult, 1.5);
-    if (recipeMult === 1.5) title = '🥞 자이언트 타워!';
+    if (recipeMult === 1.5) title = t('recGiant');
     unlockRecipe('giant_tower');
   }
 
   if (hasGold) {
     recipeMult *= 2.0;
-    title = `🌟 골든 ${title}`;
+    title = `${t('recGoldPrefix')}${title}`;
     unlockRecipe('golden_toast');
   }
 
   if (hasBomb) {
-    title = '💥 소스 폭탄 대폭발!';
+    title = t('recBomb');
     unlockRecipe('sauce_bomb');
   }
 
@@ -1030,9 +1124,9 @@ function evaluateSandwich(sw, chain) {
   );
 
   if (chain >= 2) {
-    title = `🔥 ${chain}연쇄! ${title}`;
+    title = `${t('chainPrefix', chain)}${title}`;
   } else if (sw.dir.type === 'diagonal' && recipeMult === 1.0) {
-    title = `${sw.dir.label} (낮은 점수)`;
+    title = `${title} ${t('lowPtsNote')}`;
   }
 
   return { pts, title, hasBomb, hasGold };
@@ -1389,21 +1483,22 @@ function drawTileAtXY(x, y, w, h, id, alpha = 1, scaleX = 1, scaleY = scaleX) {
     ctx.lineWidth = 2.8;
     ctx.stroke();
 
-    // 5. Crisp bread-type pill label at bottom
+    // 5. Crisp bread-type pill label at bottom (localized)
     if (alpha > 0.5) {
       const bw = Math.min(rw - 4, 34);
       const bh = 11.5;
       const bx = x + (w - bw) / 2;
       const by = y + h - bh - 1.5;
+      const tagMap = { bread: t('breadTag'), wholewheat: t('wheatTag'), garlic: t('garlicTag'), goldbread: t('goldTag') };
       ctx.fillStyle = def.crust;
       ctx.beginPath();
       ctx.roundRect(bx, by, bw, bh, 4);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 7.8px sans-serif';
+      ctx.font = '900 7.6px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(def.tag, x + w / 2, by + bh / 2 + 0.5);
+      ctx.fillText(tagMap[id] || def.tag, x + w / 2, by + bh / 2 + 0.5);
     }
 
     ctx.restore();
@@ -1432,10 +1527,10 @@ function drawTileAtXY(x, y, w, h, id, alpha = 1, scaleX = 1, scaleY = scaleX) {
     ctx.stroke();
 
     ctx.fillStyle = '#d6d3d1';
-    ctx.font = '900 9px sans-serif';
+    ctx.font = '900 8.5px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('🧱탄빵', x + w / 2, y + h / 2);
+    ctx.fillText(t('burntTag'), x + w / 2, y + h / 2);
     ctx.restore();
     return;
   }
@@ -1702,6 +1797,10 @@ function draw() {
 
 // ==================== INPUT BINDINGS ====================
 function bindInputs() {
+  $('btn-lang-toggle').addEventListener('click', () => {
+    toggleLang();
+    applyLanguageToUI();
+  });
   $('btn-start-stage').addEventListener('click', () => startGame('stage', Math.min(TOTAL_STAGES, state.savedStage)));
   $('btn-open-map-title').addEventListener('click', openStageMap);
   $('btn-open-map-clear').addEventListener('click', () => {
@@ -1789,6 +1888,7 @@ function bindInputs() {
     localStorage.setItem(GUIDE_KEY, '1');
     closeModal('modal-guide');
     state.paused = false;
+    notifyGameplayStart();
     lastTs = performance.now();
   });
 
@@ -1887,7 +1987,7 @@ function bindInputs() {
 // ==================== BOOT ====================
 initAds();
 bindInputs();
-updateTitleStats();
+applyLanguageToUI();
 const heroImg = new Image();
 heroImg.src = './assets/hero-toast.jpg';
 loadedImgs.heroToast = heroImg;
