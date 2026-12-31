@@ -1,6 +1,7 @@
 import { SPRITES, preloadAllSprites } from './sprites.js';
 import { sfx } from './audio.js';
 import { TOTAL_STAGES, CHAPTERS, getStageConfig, getChapterForStage } from './stages.js';
+import { initAds, requestRewardedAd, maybeShowInterstitial } from './ads.js';
 
 const COLS = 8;
 const ROWS = 14;
@@ -1204,10 +1205,13 @@ function resolveSandwiches(chain) {
   }, 260);
 }
 
-// ==================== REWARDED AD SIMULATION ====================
-function showRewardedAd(title, onComplete) {
+// ==================== PRODUCTION AD INTEGRATION (AdSense H5 / AdMob / Portal SDKs) ====================
+function runSimulatedAdModal(title, onComplete) {
   const wasRunning = state.running;
-  if (wasRunning) state.paused = true;
+  if (wasRunning) {
+    state.paused = true;
+    sfx.stopBgm();
+  }
 
   $('ad-sim-title').textContent = title;
   $('ad-bar-fill').style.width = '0%';
@@ -1230,14 +1234,39 @@ function showRewardedAd(title, onComplete) {
         closeModal('modal-ad-sim');
         if (wasRunning) {
           state.paused = false;
+          sfx.startBgm(state.feverActive);
           lastTs = performance.now();
         }
         sfx.playServe(3);
-        onComplete();
+        onComplete?.();
       }, 200);
     }
   };
   requestAnimationFrame(tick);
+}
+
+function showRewardedAd(title, onComplete, placementName = 'reward') {
+  const wasRunning = state.running;
+  requestRewardedAd({
+    name: placementName,
+    title,
+    onBeforeAd: () => {
+      if (wasRunning) state.paused = true;
+      sfx.stopBgm();
+    },
+    onAfterAd: () => {
+      if (wasRunning) {
+        state.paused = false;
+        sfx.startBgm(state.feverActive);
+        lastTs = performance.now();
+      }
+    },
+    onReward: () => {
+      sfx.playServe(3);
+      onComplete?.();
+    },
+    onSimFallback: runSimulatedAdModal,
+  });
 }
 
 function reviveViaAd() {
@@ -1681,9 +1710,21 @@ function bindInputs() {
   });
   $('btn-close-map').addEventListener('click', () => closeModal('modal-map'));
   $('btn-start').addEventListener('click', () => startGame('endless'));
-  $('btn-retry').addEventListener('click', () => startGame(state.mode, state.mode === 'stage' ? state.stageNum : null));
+  $('btn-retry').addEventListener('click', () => {
+    maybeShowInterstitial({
+      reason: 'retry',
+      onBeforeAd: () => sfx.stopBgm(),
+      onAfterAd: () => startGame(state.mode, state.mode === 'stage' ? state.stageNum : null),
+    });
+  });
   $('btn-restart-pause').addEventListener('click', () => startGame(state.mode, state.mode === 'stage' ? state.stageNum : null));
-  $('btn-next-stage').addEventListener('click', () => startGame('stage', Math.min(TOTAL_STAGES, state.stageNum + 1)));
+  $('btn-next-stage').addEventListener('click', () => {
+    maybeShowInterstitial({
+      reason: 'next_stage',
+      onBeforeAd: () => sfx.stopBgm(),
+      onAfterAd: () => startGame('stage', Math.min(TOTAL_STAGES, state.stageNum + 1)),
+    });
+  });
   $('btn-ad-stage-bonus').addEventListener('click', () => {
     showRewardedAd('🌟 다음 스테이지 황금식빵 2개 지급 중...', () => {
       state.nextStageBonusBread = 2;
@@ -1844,6 +1885,7 @@ function bindInputs() {
 }
 
 // ==================== BOOT ====================
+initAds();
 bindInputs();
 updateTitleStats();
 const heroImg = new Image();

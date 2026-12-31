@@ -521,6 +521,27 @@ button:active { transform: scale(0.95); }
   border-radius: 12px;
 }
 
+.privacy-link {
+  font-size: 11px;
+  color: #a89382;
+  text-decoration: underline;
+  margin-top: 2px;
+}
+
+.ad-banner-slot {
+  display: none;
+  width: 100%;
+  height: 52px;
+  background: #120c08;
+  border-top: 1px solid #35251a;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ad-banner-slot.live {
+  display: flex;
+}
+
 /* ==================== MISSION & FEVER STRIP ==================== */
 .meta-strip {
   background: #1d140e;
