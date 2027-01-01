@@ -933,3 +933,64 @@ button:active { transform: scale(0.95); }
   width: 0%;
   background: linear-gradient(90deg, #4ade80, #facc15);
 }
+
+/* ==================== DANGER RUSH, ZOOM PUNCH & HIGH-VISIBILITY POLISH ==================== */
+.board-frame.danger-glow {
+  border-color: #ef4444;
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.8), inset 0 0 28px rgba(239, 68, 68, 0.42);
+  animation: dangerPulse 0.7s infinite ease-in-out;
+}
+@keyframes dangerPulse {
+  0%, 100% { box-shadow: 0 0 18px rgba(239, 68, 68, 0.55), inset 0 0 20px rgba(239, 68, 68, 0.3); }
+  50% { box-shadow: 0 0 32px rgba(239, 68, 68, 0.95), inset 0 0 36px rgba(239, 68, 68, 0.6); }
+}
+.board-frame.zoom-punch {
+  animation: zoomPunch 0.24s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes zoomPunch {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.036); }
+  100% { transform: scale(1); }
+}
+.rush-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: linear-gradient(135deg, #f97316, #ef4444);
+  border: 2px solid #fef08a;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 3px 10px;
+  border-radius: 99px;
+  box-shadow: 0 4px 14px rgba(249, 115, 22, 0.7);
+  pointer-events: none;
+  z-index: 18;
+}
+.danger-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(220, 38, 38, 0.94);
+  border: 1.5px solid #fecaca;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 900;
+  padding: 3px 9px;
+  border-radius: 99px;
+  animation: dangerPulse 0.6s infinite;
+  pointer-events: none;
+  z-index: 18;
+}
+
+/* Crisp High-Contrast Mobile HUD Visibility */
+.hud-box strong { font-size: clamp(14px, 4.2vw, 17px); color: #fef08a; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75); }
+.hud-box small, .slot-pill small { font-size: 10px; color: #f3dcc8; font-weight: 800; }
+.stage-goal-bar { font-size: 12px; }
+.stage-chip { font-size: 11px; }
+.mission-bar { font-size: 12px; }
+.mission-text { color: #fff7ed; font-weight: 800; }
+.fever-label, .fever-pct { font-size: 11px; font-weight: 900; }
+.skill-btn { font-size: 11.5px; padding: 6px 7px; }
+.ctrl-btn { font-size: 16px; }
+.ctrl-btn small { font-size: 9.5px; opacity: 0.9; }

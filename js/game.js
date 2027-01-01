@@ -135,6 +135,10 @@ const state = {
   fever: 0,          // 0..100
   feverActive: false,
   feverTimeLeft: 0,  // seconds
+  rushCombo: 0,      // Back-to-back speed rush counter!
+  rushTimer: 0,      // 5.5s window to keep speed rush alive
+  inDanger: false,   // True when blocks stack within top 4 rows
+  steamPuffs: [],    // Rising hot griddle steam particles
 
   skillBread: 1,
   skillClear: 1,
@@ -180,9 +184,44 @@ function randomBreadId() {
 
 function triggerShake(heavy = false) {
   const frame = $('board-frame');
-  frame.classList.remove('shake', 'shake-heavy');
+  frame.classList.remove('shake', 'shake-heavy', 'zoom-punch');
   void frame.offsetWidth;
   frame.classList.add(heavy ? 'shake-heavy' : 'shake');
+}
+
+function triggerZoomPunch() {
+  const frame = $('board-frame');
+  frame.classList.remove('zoom-punch');
+  void frame.offsetWidth;
+  frame.classList.add('zoom-punch');
+}
+
+function spawnSteam(r, c, count = 4) {
+  const cw = canvas.clientWidth / COLS;
+  const ch = canvas.clientHeight / ROWS;
+  for (let i = 0; i < count; i++) {
+    state.steamPuffs.push({
+      x: (c + 0.2 + Math.random() * 0.6) * cw,
+      y: (r + 0.3) * ch,
+      vx: (Math.random() - 0.5) * 18,
+      vy: -32 - Math.random() * 28,
+      r: 5 + Math.random() * 7,
+      alpha: 0.42,
+    });
+  }
+}
+
+function checkDangerState() {
+  let high = false;
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (state.grid[r]?.[c] !== null) { high = true; break; }
+    }
+    if (high) break;
+  }
+  state.inDanger = high;
+  $('board-frame').classList.toggle('danger-glow', high && !state.feverActive);
+  $('danger-badge').classList.toggle('hidden', !high);
 }
 
 function spawnBigBanner(text) {
@@ -641,6 +680,13 @@ function startGame(mode = state.mode, specificStage = null) {
   state.fever = 0;
   state.feverActive = false;
   state.feverTimeLeft = 0;
+  state.rushCombo = 0;
+  state.rushTimer = 0;
+  state.inDanger = false;
+  state.steamPuffs = [];
+  $('rush-badge').classList.add('hidden');
+  $('danger-badge').classList.add('hidden');
+  $('board-frame').classList.remove('danger-glow');
   state.skillBread = 1 + state.nextStageBonusBread;
   state.nextStageBonusBread = 0;
   state.skillClear = 1;
@@ -815,6 +861,28 @@ function loop(ts) {
         return;
       }
       renderStageBar();
+    }
+
+    // Update Speed Rush back-to-back combo timer
+    if (state.rushTimer > 0) {
+      state.rushTimer -= dt;
+      if (state.rushTimer <= 0) {
+        state.rushCombo = 0;
+        $('rush-badge').classList.add('hidden');
+      } else if (state.rushCombo >= 2) {
+        $('rush-badge').classList.remove('hidden');
+        $('rush-badge').textContent = `🔥 ${state.rushCombo}x RUSH (${state.rushTimer.toFixed(1)}s)`;
+      }
+    }
+
+    // Update rising hot griddle steam puffs
+    for (let i = state.steamPuffs.length - 1; i >= 0; i--) {
+      const sp = state.steamPuffs[i];
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.r += dt * 14;
+      sp.alpha -= dt * 0.45;
+      if (sp.alpha <= 0) state.steamPuffs.splice(i, 1);
     }
 
     // Update Fever timer
@@ -1036,6 +1104,8 @@ function lockCurrentPiece() {
   }
   state.current = null;
   applyGravityImmediate(true);
+  cells.forEach((cell) => { if (cell.r >= 0) spawnSteam(cell.r, cell.c, 2); });
+  checkDangerState();
   sfx.playLand();
   resolveSandwiches(1);
 }
@@ -1204,8 +1274,22 @@ function resolveSandwiches(chain) {
   let bannerText = null;
   const burstCenters = [];
 
-  // Stage 1: Immediate clamp-together whoosh sound!
+  // Stage 1: Immediate clamp-together whoosh sound + Speed Rush Combo + Clutch Save!
   sfx.playClamp();
+  state.rushCombo = state.rushTimer > 0 ? state.rushCombo + 1 : 1;
+  state.rushTimer = 5.5;
+  if (state.rushCombo >= 2) {
+    const rushBonus = state.rushCombo * 250;
+    state.score += rushBonus;
+    $('rush-badge').classList.remove('hidden');
+    $('rush-badge').textContent = `🔥 ${state.rushCombo}x RUSH (${state.rushTimer.toFixed(1)}s)`;
+    triggerZoomPunch();
+  }
+  if (state.inDanger) {
+    state.score += 500;
+    spawnFloatScore('⚡ CLUTCH SAVE!', '+500', 2.2, 3.5, 'fever');
+    triggerZoomPunch();
+  }
 
   for (const sw of sandwiches) {
     const { pts, title, hasBomb, hasGold } = evaluateSandwich(sw, chain);
@@ -1274,6 +1358,8 @@ function resolveSandwiches(chain) {
       alpha: 0.95,
       rot: Math.random() * Math.PI,
     });
+    spawnSteam(midR, midC, isSpecial ? 7 : 4);
+    if (isSpecial) triggerZoomPunch();
     const icons = isSpecial ? ['🥪', '🥓', '🧀', '🔥', '✨'] : ['🥪', '✨', '🍳'];
     const icCount = isSpecial ? 6 : 3;
     for (let k = 0; k < icCount; k++) {
@@ -1887,6 +1973,17 @@ function draw() {
       ctx.arc(0, 0, p.size, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.restore();
+  }
+
+  // Rising hot griddle steam puffs
+  for (const sp of state.steamPuffs) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, sp.alpha);
+    ctx.fillStyle = '#fff7ed';
+    ctx.beginPath();
+    ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 

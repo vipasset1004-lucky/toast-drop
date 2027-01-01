@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="./assets/hero-toast.jpg" />
   <link rel="manifest" href="./manifest.json" />
   <title>Toast Drop | Sandwich Puzzle</title>
-  <link rel="stylesheet" href="./style.css?v=2" />
+  <link rel="stylesheet" href="./style.css?v=3" />
   <!-- CrazyGames SDK v3 & Yandex Games SDK v2 (each auto-activates on its respective portal) -->
   <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
   <script src="/sdk.js"></script>
@@ -115,6 +115,8 @@
       <div class="board-stage">
         <div id="board-frame" class="board-frame">
           <canvas id="game-canvas"></canvas>
+          <div id="rush-badge" class="rush-badge hidden">🔥 2x RUSH!</div>
+          <div id="danger-badge" class="danger-badge hidden">🚨 DANGER!</div>
           <div id="fx-layer" class="fx-layer"></div>
         </div>
       </div>
@@ -277,6 +279,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/game.js?v=2"></script>
+  <script type="module" src="./js/game.js?v=3"></script>
 </body>
 </html>
