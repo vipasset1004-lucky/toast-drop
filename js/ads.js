@@ -29,10 +29,8 @@ export function isYandexGamesEnv() {
 
 export function isCrazyGamesEnv() {
   return Boolean(
-    crazySdkReady ||
-    window.CrazyGames?.SDK ||
-    /crazygames\.com/i.test(document.referrer || '') ||
-    /crazygames\.com/i.test(location.hostname || '')
+    /crazygames\./i.test(document.referrer || '') ||
+    /crazygames\./i.test(location.hostname || '')
   );
 }
 
@@ -51,8 +49,8 @@ export async function initAds() {
     }
   }
 
-  // 2. CrazyGames SDK v3 initialization
-  if (!yandexSdk && window.CrazyGames?.SDK) {
+  // 2. CrazyGames SDK v3 initialization (ONLY when hosted/embedded on CrazyGames)
+  if (!yandexSdk && isCrazyGamesEnv() && window.CrazyGames?.SDK) {
     try {
       await window.CrazyGames.SDK.init();
       crazySdkReady = true;

@@ -146,6 +146,9 @@ const state = {
   particles: [],
   clampAnims: [],    // Active sandwich clamp animations: { cells, midR, midC, type, t, dur, isSpecial }
   shockwaves: [],    // Expanding impact rings: { x, y, r, maxR, color, alpha, lw }
+  dropTrails: [],    // Blazing hard-drop motion trails: { c, r1, r2, color, alpha }
+  rays: [],          // Radiant starburst rays on clears
+  flyingIcons: [],   // Celebratory food emojis arcing across the griddle
   popToasts: [],     // Completed toast bursts flying up: { x, y, vy, scale, alpha, rot }
   squishMap: {},     // 'r,c' -> elapsed seconds (0..0.18) for landing jelly squish
   boardFlash: 0,     // 0..1 screen flash on big clear
@@ -651,6 +654,9 @@ function startGame(mode = state.mode, specificStage = null) {
   state.particles = [];
   state.clampAnims = [];
   state.shockwaves = [];
+  state.dropTrails = [];
+  state.rays = [];
+  state.flyingIcons = [];
   state.popToasts = [];
   state.squishMap = {};
   state.boardFlash = 0;
@@ -844,13 +850,33 @@ function loop(ts) {
       if (a.t >= a.dur) state.clampAnims.splice(i, 1);
     }
 
-    // Update shockwaves
+    // Update shockwaves, drop trails, starburst rays & flying food icons
     for (let i = state.shockwaves.length - 1; i >= 0; i--) {
       const sw = state.shockwaves[i];
       sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 11);
       sw.alpha -= dt * 2.3;
       sw.lw = Math.max(1, sw.lw - dt * 12);
       if (sw.alpha <= 0) state.shockwaves.splice(i, 1);
+    }
+    for (let i = state.dropTrails.length - 1; i >= 0; i--) {
+      state.dropTrails[i].alpha -= dt * 4.2;
+      if (state.dropTrails[i].alpha <= 0) state.dropTrails.splice(i, 1);
+    }
+    for (let i = state.rays.length - 1; i >= 0; i--) {
+      const ray = state.rays[i];
+      ray.alpha -= dt * 3.0;
+      ray.len += dt * 90;
+      ray.rot += dt * 1.8;
+      if (ray.alpha <= 0) state.rays.splice(i, 1);
+    }
+    for (let i = state.flyingIcons.length - 1; i >= 0; i--) {
+      const fi = state.flyingIcons[i];
+      fi.life -= dt;
+      fi.x += fi.vx * dt;
+      fi.y += fi.vy * dt;
+      fi.vy += 420 * dt;
+      fi.rot += fi.vrot * dt;
+      if (fi.life <= 0) state.flyingIcons.splice(i, 1);
     }
 
     // Update flying completed toast popups
@@ -867,9 +893,9 @@ function loop(ts) {
       state.boardFlash = Math.max(0, state.boardFlash - dt * 3.8);
     }
 
-    // Gravity drop
+    // Gravity drop (livelier arcade pace!)
     if (!state.resolving && state.current) {
-      const dropInterval = Math.max(0.22, 0.85 - (state.level - 1) * 0.06);
+      const dropInterval = Math.max(0.18, 0.68 - (state.level - 1) * 0.055);
       state.dropAccum += dt;
       if (state.dropAccum >= dropInterval) {
         state.dropAccum = 0;
@@ -977,8 +1003,25 @@ function stepDown() {
 
 function hardDrop() {
   if (!state.running || state.paused || state.resolving || !state.current) return;
+  const startCells = getPieceCells(state.current);
+  let dropped = 0;
   while (canPlace({ ...state.current, r: state.current.r + 1 })) {
     state.current.r++;
+    dropped++;
+  }
+  if (dropped >= 2) {
+    const endCells = getPieceCells(state.current);
+    endCells.forEach((ec, idx) => {
+      state.dropTrails.push({
+        c: ec.c,
+        r1: Math.max(0, startCells[idx].r),
+        r2: ec.r,
+        color: BLOCK_DEFS[ec.id]?.pColor || '#fde047',
+        alpha: 0.85,
+      });
+      spawnParticlesAt(ec.r, ec.c, BLOCK_DEFS[ec.id]?.pColor || '#fde047', 6, 0.75);
+    });
+    triggerShake(false);
   }
   sfx.playSizzle();
   lockCurrentPiece();
@@ -1218,6 +1261,33 @@ function resolveSandwiches(chain) {
     });
 
     burstCenters.push({ midR, midC, type: sw.dir.type, isSpecial });
+
+    // Radiant starburst rays + flying food emojis on every sandwich clear!
+    const cw = canvas.clientWidth / COLS;
+    const ch = canvas.clientHeight / ROWS;
+    const bx = (midC + 0.5) * cw;
+    const by = (midR + 0.5) * ch;
+    state.rays.push({
+      x: bx, y: by,
+      len: isSpecial ? 78 : 50,
+      color: sw.dir.type === 'vertical' ? '#fde047' : '#4ade80',
+      alpha: 0.95,
+      rot: Math.random() * Math.PI,
+    });
+    const icons = isSpecial ? ['🥪', '🥓', '🧀', '🔥', '✨'] : ['🥪', '✨', '🍳'];
+    const icCount = isSpecial ? 6 : 3;
+    for (let k = 0; k < icCount; k++) {
+      const ang = -Math.PI * 0.15 - Math.random() * Math.PI * 0.7;
+      const spd = 150 + Math.random() * 190;
+      state.flyingIcons.push({
+        x: bx, y: by,
+        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 45,
+        rot: (Math.random() - 0.5) * 0.4, vrot: (Math.random() - 0.5) * 8,
+        size: isSpecial ? 22 : 17,
+        icon: icons[Math.floor(Math.random() * icons.length)],
+        life: 0.85, maxLife: 0.85,
+      });
+    }
 
     state.flashLines.push({ r1: first.r, c1: first.c, r2: last.r, c2: last.c, type: sw.dir.type });
     for (const cell of sw.cells) {
@@ -1708,6 +1778,40 @@ function draw() {
     }
   }
 
+  // Blazing Hard-Drop Speed Trails
+  for (const tr of state.dropTrails) {
+    ctx.save();
+    const grad = ctx.createLinearGradient(0, tr.r1 * ch, 0, (tr.r2 + 1) * ch);
+    grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    grad.addColorStop(1, tr.color);
+    ctx.globalAlpha = Math.max(0, tr.alpha * 0.55);
+    ctx.fillStyle = grad;
+    ctx.fillRect(tr.c * cw + 3, tr.r1 * ch, cw - 6, (tr.r2 - tr.r1 + 1) * ch);
+    ctx.restore();
+  }
+
+  // Radiant Starburst Rays (Additive Bloom)
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const ray of state.rays) {
+    ctx.save();
+    ctx.translate(ray.x, ray.y);
+    ctx.rotate(ray.rot);
+    ctx.globalAlpha = Math.max(0, ray.alpha);
+    ctx.strokeStyle = ray.color;
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 10, Math.sin(a) * 10);
+      ctx.lineTo(Math.cos(a) * ray.len, Math.sin(a) * ray.len);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+
   // Shockwave impact rings
   for (const sw of state.shockwaves) {
     ctx.save();
@@ -1783,6 +1887,19 @@ function draw() {
       ctx.arc(0, 0, p.size, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.restore();
+  }
+
+  // Flying Celebratory Food Emojis
+  for (const fi of state.flyingIcons) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, fi.life / fi.maxLife);
+    ctx.translate(fi.x, fi.y);
+    ctx.rotate(fi.rot);
+    ctx.font = `${fi.size}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(fi.icon, 0, 0);
     ctx.restore();
   }
 
@@ -1927,15 +2044,31 @@ function bindInputs() {
   $('ctrl-rotate').addEventListener('click', rotatePiece);
   $('ctrl-drop').addEventListener('click', hardDrop);
 
-  // Touch swipes on canvas
+  // Live continuous thumb drag-to-slide + tap-to-rotate + swipe-down-to-slam on canvas!
   let touchStartX = 0;
   let touchStartY = 0;
+  let dragLastX = 0;
+  let didDragMove = false;
   let lastTouchTs = 0;
   canvas.addEventListener('touchstart', (e) => {
     const t = e.touches[0];
     touchStartX = t.clientX;
     touchStartY = t.clientY;
+    dragLastX = t.clientX;
+    didDragMove = false;
     lastTouchTs = performance.now();
+  }, { passive: true });
+
+  canvas.addEventListener('touchmove', (e) => {
+    if (!state.running || state.paused || state.resolving || !state.current) return;
+    const t = e.touches[0];
+    const colW = Math.max(24, canvas.clientWidth / COLS);
+    const deltaX = t.clientX - dragLastX;
+    if (Math.abs(deltaX) >= colW * 0.78) {
+      movePiece(deltaX > 0 ? 1 : -1);
+      dragLastX = t.clientX;
+      didDragMove = true;
+    }
   }, { passive: true });
 
   canvas.addEventListener('touchend', (e) => {
@@ -1943,9 +2076,8 @@ function bindInputs() {
     const t = e.changedTouches[0];
     const dx = t.clientX - touchStartX;
     const dy = t.clientY - touchStartY;
-    if (Math.abs(dx) < 16 && Math.abs(dy) < 16) rotatePiece();
-    else if (Math.abs(dx) > Math.abs(dy)) movePiece(dx > 0 ? 1 : -1);
-    else if (dy > 28) hardDrop();
+    if (!didDragMove && Math.abs(dx) < 16 && Math.abs(dy) < 16) rotatePiece();
+    else if (dy > 38 && Math.abs(dy) > Math.abs(dx)) hardDrop();
   }, { passive: true });
 
   // Mouse click on canvas rotates (ignored right after touch to prevent double-rotate)
